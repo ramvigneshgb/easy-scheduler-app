@@ -1,4 +1,5 @@
 import { ClerkProvider } from '@clerk/nextjs'; // <-- NEW: Import Clerk
+import { dark } from '@clerk/themes';
 import "./globals.css";
 import { TubelightNavbar } from "@/components/tubelight-navbar";
 import { Home as HomeIcon, User, Briefcase } from "lucide-react";
@@ -21,7 +22,7 @@ export default function RootLayout({ children }) {
     <ClerkProvider
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       appearance={{
-        baseTheme: "dark", // This matches our site's dark theme
+        baseTheme: dark, // Use Clerk's dark theme preset
       }}
     >
       <html lang="en">
