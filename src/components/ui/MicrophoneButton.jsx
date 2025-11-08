@@ -1,65 +1,90 @@
 'use client';
 
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { useMicrophoneAmplitude } from '@/hooks/useMicrophoneAmplitude'; // 1. Import the new hook
 import { useEffect, useState } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 
-export const MicrophoneButton = ({ onTranscript, disabled = false }) => {
+// 2. Add a new prop: onAmplitudeChange
+export const MicrophoneButton = ({ onTranscript, onAmplitudeChange, disabled = false }) => {
   const [isMounted, setIsMounted] = useState(false);
 
+  // The "Ears" hook (for text)
   const {
     text,
     isListening,
     startListening,
     stopListening,
-    hasSupport,
-    clearText // Get the clearText function
+    hasSupport: hasSpeechSupport,
+    clearText
   } = useSpeechRecognition();
+
+  // 3. The "Visualizer" hook (for volume)
+  const { 
+    amplitude, 
+    isAnalyzing, 
+    startAnalyzing, 
+    stopAnalyzing 
+  } = useMicrophoneAmplitude();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // This useEffect now calls clearText() to prevent the loop
+  // This hook sends the final *text* up to page.js
   useEffect(() => {
     if (!isListening && text) {
       if (onTranscript) {
         onTranscript(text);
-        clearText(); // Clear the text to stop the loop
+        clearText(); 
       }
     }
-  }, [text, isListening, onTranscript, clearText]); // Add clearText to dependency array
+  }, [text, isListening, onTranscript, clearText]);
 
+  // 4. This new hook sends the *amplitude* up to page.js
+  useEffect(() => {
+    if (onAmplitudeChange) {
+      onAmplitudeChange(amplitude);
+    }
+  }, [amplitude, onAmplitudeChange]);
+
+  // 5. Update the click handler to control BOTH hooks
   const handleClick = () => {
     if (isListening) {
-      stopListening();
+      stopListening();  // Stop the "Ears"
+      stopAnalyzing();  // Stop the "Visualizer"
     } else {
-      startListening();
+      startListening(); // Start the "Ears"
+      startAnalyzing(); // Start the "Visualizer"
     }
   };
 
-  if (!isMounted || !hasSupport) {
-    return null;
+  // Check for support for *both* features
+  if (!isMounted || !hasSpeechSupport) {
+    return null; 
   }
+
+  // We use `isListening` to control the button's appearance
+  const isMicOn = isListening || isAnalyzing;
 
   return (
     <div>
       <button
         onClick={handleClick}
-        disabled={disabled} // Add the disabled prop
+        disabled={disabled}
         className={`p-3 rounded-full transition-colors
-          ${isListening
-            ? 'bg-red-500 text-white hover:bg-red-600'
+          ${isMicOn
+            ? 'bg-red-500 text-white hover:bg-red-600' 
             : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'
           }
           disabled:opacity-50 disabled:cursor-not-allowed
         `}
       >
-        {isListening ? <MicOff size={24} /> : <Mic size={24} />}
+        {isMicOn ? <MicOff size={24} /> : <Mic size={24} />}
       </button>
 
       <p className="text-xs mt-2 text-center text-white/70">
-        {isListening ? "Listening..." : "Click to speak"}
+        {isMicOn ? "Listening..." : "Click to speak"}
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react'; // <-- IMPORT useCallback
 
 const hasSpeechSynthesis = 
   typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -30,14 +30,15 @@ export const useSpeechSynthesis = () => {
     };
   }, []);
 
-  const speak = (text) => {
+  // --- 1. WRAP 'speak' in useCallback ---
+  // This makes the function "stable"
+  const speak = useCallback((text) => {
     if (!hasSpeechSynthesis || isSpeaking) {
       return; 
     }
     
     const utterance = new SpeechSynthesisUtterance(text);
     
-    // Try to find the best available English voice
     const googleVoice = voices.find(
       voice => voice.name.includes('Google') && voice.lang.includes('en-US')
     );
@@ -68,7 +69,8 @@ export const useSpeechSynthesis = () => {
     };
 
     window.speechSynthesis.speak(utterance);
-  };
+    
+  }, [isSpeaking, voices]); // <-- Add dependencies
 
   return {
     speak,

@@ -1,90 +1,126 @@
-import { parse } from 'chrono-node'; // <-- 1. Import our new NLU library
+import { parse } from 'chrono-node';
 
-// --- Keyword definitions (same as before) ---
+// --- (Keyword definitions are the same) ---
 const TASK_KEYWORDS = ['assignment', 'exam', 'study', 'test', 'quiz', 'homework'];
-const EVENT_KEYWORDS = ['meeting', 'go to', 'see', 'appointment', 'call', 'gym'];
+const EVENT_KEYWORDS = [
+  'meeting', 'go to', 'see', 'appointment', 'call', 'gym', 
+  'dinner', 'lunch', 'breakfast', 'cook', 'bath', 'buy'
+];
+const ALARM_KEYWORDS = ['alarm', 'wake me up'];
 
 const getCategory = (title) => {
   const lowerTitle = title.toLowerCase();
-  
-  if (TASK_KEYWORDS.some(keyword => lowerTitle.includes(keyword))) {
-    return 'TASK';
-  }
-  
-  if (EVENT_KEYWORDS.some(keyword => lowerTitle.includes(keyword))) {
-    return 'EVENT';
-  }
-  
+  if (ALARM_KEYWORDS.some(keyword => lowerTitle.includes(keyword))) return 'ALARM';
+  if (TASK_KEYWORDS.some(keyword => lowerTitle.includes(keyword))) return 'TASK';
+  if (EVENT_KEYWORDS.some(keyword => lowerTitle.includes(keyword))) return 'EVENT';
   return 'EVENT'; 
 };
 
-// This is our NEW "Brain"
+// --- (parsePreReminderToMs is the same) ---
+const parsePreReminderToMs = (preReminderText) => {
+  const match = preReminderText.toLowerCase().match(/(\d+)\s+(minute|minutes|hour|hours|day|days)/);
+  if (!match) return 0;
+  const value = parseInt(match[1]);
+  const unit = match[2];
+  if (unit.startsWith('minute')) return value * 60 * 1000;
+  if (unit.startsWith('hour')) return value * 60 * 60 * 1000;
+  if (unit.startsWith('day')) return value * 24 * 60 * 60 * 1000;
+  return 0;
+};
+
+// --- THIS IS THE CORRECT, HYBRID "BRAIN" ---
 export const parseCommand = (transcript) => {
   const lowerTranscript = transcript.toLowerCase();
 
   // --- 1. Check for a GREETING first ---
-  if (lowerTranscript.includes("hello") || lowerTranscript.includes("hi")) {
+  if (lowerTranscript === "hello" || lowerTranscript === "hi") {
     return { intent: 'GREETING', entities: {} };
   }
 
-  // --- 2. Check for a SCHEDULE command ---
-  const scheduleKeywords = ['schedule', 'remind me to', 'add an event', 'remind me'];
+  // --- 2. Check for pre-reminder text ---
+  const preReminderRegex = /(\d+\s+(minute|minutes|hour|hours|day|days))\s+(before|early)/i;
+  let preReminderMs = 0;
+  let preReminderText = null;
+  let textToParse = transcript; 
+
+  const preReminderMatch = textToParse.match(preReminderRegex);
+  if (preReminderMatch) {
+    preReminderText = preReminderMatch[0];
+    preReminderMs = parsePreReminderToMs(preReminderText);
+    textToParse = textToParse.replace(preReminderRegex, '').trim();
+  }
+
+  // --- 3. "Time-Centric" Check ---
+  const results = parse(textToParse, new Date(), { forwardDate: true });
+
+  // --- 4. Find schedule keywords (we'll need this in both cases) ---
+  const scheduleKeywords = ['schedule', 'remind me to', 'add an event', 'remind me', 'set an alarm'];
   
-  // Find which keyword the user said (if any)
-  const keyword = scheduleKeywords.find(k => lowerTranscript.startsWith(k));
+  if (results.length > 0) {
+    // --- TIME WAS FOUND! ---
+    const parsedResult = results[0];
+    const eventDate = parsedResult.start.date();
+    
+    // --- THIS IS THE TITLE FIX ---
+    // 1. Get the title
+    let title = textToParse.substring(0, parsedResult.index).trim();
+    
+    // 2. Trim trailing prepositions (the bug you found)
+    const prepositions = [' on', ' at', ' for'];
+    prepositions.forEach(prep => {
+      if (title.endsWith(prep)) {
+        title = title.substring(0, title.length - prep.length).trim();
+      }
+    });
 
-  if (keyword) {
-    // The user wants to schedule something.
-    // The "text" of the event is everything *after* the keyword.
-    // e.g., "schedule a meeting with Nivetha tomorrow at 10 pm"
-    // text = "a meeting with Nivetha tomorrow at 10 pm"
-    const eventText = transcript.substring(keyword.length + 1).trim();
-
-    // --- 3. This is the magic ---
-    // We use Chrono to parse the event text.
-    // It's smart enough to find the date and separate it from the title.
-    const results = parse(eventText, new Date(), { forwardDate: true });
-
-    // If Chrono couldn't find a date/time, it's a "NO_TIME" command
-    if (results.length === 0) {
-      // e.g., "schedule a meeting with Nivetha"
-      const title = eventText;
-      const category = getCategory(title);
-      return {
-        intent: 'SCHEDULE_EVENT_NO_TIME',
-        entities: { title, category }
-      };
+    // 3. Trim starting keywords
+    const keyword = scheduleKeywords.find(k => title.toLowerCase().startsWith(k));
+    if (keyword) {
+      title = title.substring(keyword.length).trim();
+      if (title.toLowerCase().startsWith('a ')) title = title.substring(2).trim();
+      if (title.toLowerCase().startsWith('an ')) title = title.substring(3).trim();
+    }
+    // --- END FIX ---
+    
+    if (title === "" || ALARM_KEYWORDS.some(k => title.includes(k))) {
+      title = "Alarm"; 
     }
 
-    // --- 4. Chrono FOUND a date/time! ---
-    // e.g., "a meeting with Nivetha tomorrow at 10 pm"
-    const parsedResult = results[0];
-    const eventDate = parsedResult.start.date(); // This is a real JavaScript Date object
-    const title = eventText.substring(0, parsedResult.index).trim(); // The text *before* the date
-
-    // Now we check for AM/PM. Chrono gives us this.
-    const am_pm = parsedResult.start.isCertain('hour') ? 
-                  (eventDate.getHours() >= 12 ? 'pm' : 'am') : 
-                  null; // It's uncertain if 'am/pm' was said
-
-    // We also get the time and category
-    const time = eventDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
     const category = getCategory(title);
+    
+    let preReminderDate = null;
+    if (preReminderMs > 0) {
+      preReminderDate = new Date(eventDate.getTime() - preReminderMs);
+    }
     
     return {
       intent: 'SCHEDULE_EVENT_WITH_TIME',
       entities: {
         title: title,
-        date: eventDate, // <-- The full Date object!
-        time: time,     // "22:00"
-        am_pm: am_pm,   // "pm"
+        date: eventDate,
+        category: category,
+        preReminderDate: preReminderDate,
+        preReminderText: preReminderText 
+      }
+    };
+  }
+  
+  // --- 5. "Keyword-Centric" Check (if no time was found) ---
+  const keyword = scheduleKeywords.find(k => lowerTranscript.startsWith(k));
+
+  if (keyword) {
+    const title = transcript.substring(keyword.length + 1).trim();
+    const category = getCategory(title);
+    
+    return {
+      intent: 'SCHEDULE_EVENT_NO_TIME',
+      entities: {
+        title: title,
         category: category
       }
     };
   }
 
-  // --- No Match Found ---
+  // --- 6. No time AND no keywords? It's UNKNOWN. ---
   return { intent: 'UNKNOWN', entities: {} };
 };
-
-// We NO LONGER NEED parseTime. Chrono does it for us.

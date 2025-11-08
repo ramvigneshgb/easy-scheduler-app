@@ -2,7 +2,7 @@
 import { SignedIn, SignedOut, RedirectToSignIn, UserProfile } from "@clerk/nextjs";
 
 const UserProfilePage = () => (
-  <div className="w-full h-full page-with-dots flex justify-center pt-8">
+  <div className="w-full h-full page-with-dots flex justify-center">
     <SignedIn>
       <UserProfile path="/profile" routing="path" />
     </SignedIn>
