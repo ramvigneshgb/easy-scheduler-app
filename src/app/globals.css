@@ -130,72 +130,237 @@
   background-size: 20px 20px;
 }
 
-/* --- Our Custom Dark Calendar Theme --- */
+/* --- Our Custom Glass Calendar Theme --- */
 
-/* Main calendar container */
-.react-calendar {
-  @apply w-full bg-transparent border-0 text-white; /* Changed bg-black to bg-transparent */
+/* Prevent default react-calendar CSS from loading */
+.react-calendar,
+.react-calendar *,
+.react-calendar *:before,
+.react-calendar *:after {
+  box-sizing: border-box;
+}
+
+/* Reset and override default react-calendar styles */
+.glass-calendar-wrapper {
+  width: 100%;
+  min-height: 600px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glass-calendar-custom {
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  font-family: inherit !important;
+  color: white !important;
+  font-size: 1.1rem;
+  padding: 0;
+  margin: 0;
+}
+
+.glass-calendar-custom.react-calendar {
+  background: transparent !important;
+}
+
+.glass-calendar-custom * {
+  box-sizing: border-box;
 }
 
 /* Navigation bar (month, year, arrows) */
-.react-calendar__navigation {
-  @apply flex justify-between items-center p-4;
+.glass-calendar-custom .react-calendar__navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  background: transparent;
 }
-.react-calendar__navigation button {
-  @apply text-white text-lg font-bold bg-transparent border-0 cursor-pointer hover:bg-neutral-800 rounded-md;
-  min-width: 44px;
+
+.glass-calendar-custom .react-calendar__navigation button {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.75rem;
+  color: white !important;
+  font-size: 1.5rem;
+  font-weight: bold;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(10px);
 }
-.react-calendar__navigation__label {
-  @apply text-xl font-bold;
+
+.glass-calendar-custom .react-calendar__navigation button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.glass-calendar-custom .react-calendar__navigation button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.glass-calendar-custom .react-calendar__navigation__label {
+  color: white !important;
+  font-size: 1.5rem;
+  font-weight: bold;
+  pointer-events: none;
+  background: transparent !important;
+  border: none !important;
+}
+
+.glass-calendar-custom .react-calendar__navigation__arrow {
+  color: white !important;
+}
+
+.glass-calendar-custom .react-calendar__navigation__arrow:hover {
+  color: #60a5fa !important;
 }
 
 /* Weekday names (Sun, Mon, Tue...) */
-.react-calendar__month-view__weekdays {
-  @apply text-center font-bold text-sm text-neutral-400 mb-2;
-}
-.react-calendar__month-view__weekdays__weekday {
-  @apply p-2;
+.glass-calendar-custom .react-calendar__month-view__weekdays {
+  text-align: center;
+  font-weight: bold;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 1rem;
+  background: transparent;
 }
 
-/* All day tiles */
-.react-calendar__tile {
-  @apply text-white bg-transparent border-0 rounded-lg p-2 aspect-square;
-  flex-basis: calc(100% / 7) !important;
-  max-width: calc(100% / 7) !important;
+.glass-calendar-custom .react-calendar__month-view__weekdays__weekday {
+  padding: 1rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+  background: transparent;
+}
+
+.glass-calendar-custom .react-calendar__month-view__weekdays__weekday abbr {
+  text-decoration: none;
+  font-size: 1rem;
+}
+
+/* All day tiles - glassmorphism style */
+.glass-calendar-custom .react-calendar__tile {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.75rem;
+  color: white !important;
+  padding: 1.25rem 0.75rem;
+  aspect-ratio: 1;
+  min-height: 70px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(10px);
+  font-size: 1.1rem;
+  font-weight: 600;
+  position: relative;
+  cursor: pointer;
+  margin: 2px;
+}
+
+.glass-calendar-custom .react-calendar__tile abbr {
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: white !important;
+}
+
+.glass-calendar-custom .react-calendar__tile:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  transform: scale(1.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  z-index: 10;
 }
 
 /* Grayed-out days from other months */
-.react-calendar__tile--neighboringMonth {
-  @apply text-neutral-600;
+.glass-calendar-custom .react-calendar__tile--neighboringMonth {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.25) !important;
 }
 
-/* Today's date (like your yellow '5') */
-.react-calendar__tile--now {
-  @apply bg-yellow-500 text-black font-bold rounded-full;
-}
-.react-calendar__tile--now:hover {
-  @apply bg-yellow-400 scale-75; /* Keep hover for today */
+.glass-calendar-custom .react-calendar__tile--neighboringMonth:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.4) !important;
 }
 
-
-/* --- IDEA #2: Animated Gradient on Selected Day --- */
-.react-calendar__tile--active {
-  @apply bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-full shadow-lg shadow-indigo-500/50;
-  /* This adds a gradient and a shadow-glow! */
-}
-.react-calendar__tile--active:hover {
-  @apply scale-75; /* Keep hover for active */
-}
-
-
-/* --- IDEA #1: "Glow" on Hover --- */
-/* This now applies to all tiles *except* the active/today ones, which have their own */
-.react-calendar__tile:hover {
-  @apply bg-neutral-800 rounded-lg scale-75 transition-transform;
-  /* This will make the tile "pop" out on hover */
+/* Today's date - prominent highlight */
+.glass-calendar-custom .react-calendar__tile--now {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.9), rgba(234, 179, 8, 0.9)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.4) !important;
+  color: black !important;
+  font-weight: bold;
+  border-radius: 0.75rem;
+  box-shadow: 0 6px 20px rgba(255, 193, 7, 0.5);
 }
 
-/* Remove default padding from days grid */
-.react-calendar__month-view__days {
-  @apply gap-0;
+.glass-calendar-custom .react-calendar__tile--now abbr {
+  color: black !important;
+}
+
+.glass-calendar-custom .react-calendar__tile--now:hover {
+  background: linear-gradient(135deg, rgba(253, 224, 71, 0.95), rgba(250, 204, 21, 0.95)) !important;
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(255, 193, 7, 0.6);
+}
+
+/* Selected day - gradient highlight */
+.glass-calendar-custom .react-calendar__tile--active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(147, 51, 234, 0.9)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.4) !important;
+  color: white !important;
+  font-weight: bold;
+  border-radius: 0.75rem;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+}
+
+.glass-calendar-custom .react-calendar__tile--active:hover {
+  background: linear-gradient(135deg, rgba(129, 140, 248, 0.95), rgba(168, 85, 247, 0.95)) !important;
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.6);
+}
+
+/* Days grid - proper spacing */
+.glass-calendar-custom .react-calendar__month-view__days {
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.glass-calendar-custom .react-calendar__month-view__days__day {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* Ensure calendar view is transparent */
+.glass-calendar-custom .react-calendar__month-view {
+  background: transparent !important;
+}
+
+.glass-calendar-custom .react-calendar__viewContainer {
+  background: transparent !important;
+}
+
+/* Override any default white backgrounds - but be careful not to override our specific styles */
+.glass-calendar-wrapper .react-calendar {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.glass-calendar-wrapper .react-calendar__viewContainer {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.glass-calendar-wrapper .react-calendar__month-view {
+  background: transparent !important;
+  background-color: transparent !important;
 }

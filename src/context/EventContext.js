@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 // Create the context
 const EventContext = createContext();
@@ -19,26 +19,28 @@ export const EventProvider = ({ children }) => {
   const [scheduledEvents, setScheduledEvents] = useState([]);
   const [firedReminders, setFiredReminders] = useState(new Set());
 
-  // Function to add a new event
-  const addEvent = (event) => {
-    setScheduledEvents(prev => [...prev, event]);
-  };
-
-  // Function to remove an event
-  const removeEvent = (eventId) => {
-    setScheduledEvents(prev => prev.filter(event => event.id !== eventId));
-  };
+  // Function to add one or more events
+  // We use useCallback to make it stable
+  const addEvents = useCallback((events) => {
+    if (!Array.isArray(events)) {
+      events = [events]; // Ensure it's an array
+    }
+    setScheduledEvents(prev => [...prev, ...events]);
+  }, []); // This function is stable
 
   // Function to mark reminder as fired
-  const markReminderAsFired = (eventId) => {
-    setFiredReminders(prev => new Set([...prev, eventId]));
-  };
+  const markReminderAsFired = useCallback((eventId) => {
+    setFiredReminders(prev => {
+      const newSet = new Set(prev);
+      newSet.add(eventId);
+      return newSet;
+    });
+  }, []); // This function is stable
 
   const value = {
     scheduledEvents,
     firedReminders,
-    addEvent,
-    removeEvent,
+    addEvents,
     markReminderAsFired,
   };
 

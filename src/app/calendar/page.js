@@ -2,85 +2,68 @@
 
 // 1. Import our global "useEvents" hook
 import { useEvents } from '@/context/EventContext';
-// We'll also import the "isToday" helper
-import { isToday } from '@/lib/utils';
 import { WavyBackground } from '@/components/wavy-background';
+import { GlassCalendar } from '@/components/glass-calendar';
 
 export default function CalendarPage() {
   
   // 2. Get all our global state from the context
   const { scheduledEvents, firedReminders } = useEvents();
 
-  // 3. We can create separate lists for today and upcoming
-  const todayEvents = scheduledEvents
-    .filter(event => isToday(new Date(event.date)))
-    .sort((a, b) => new Date(a.date) - new Date(b.date)); // Sort by time
-
+  // 3. Filter and sort all upcoming events (including today)
   const upcomingEvents = scheduledEvents
-    .filter(event => !isToday(new Date(event.date)))
-    .sort((a, b) => new Date(a.date) - new Date(b.date)); // Sort by time
+    .filter(event => new Date(event.date) >= new Date(new Date().setHours(0, 0, 0, 0)))
+    .sort((a, b) => new Date(a.date) - new Date(b.date)); // Sort by date/time
 
   return (
     // We'll wrap this in a padding container with wavy background
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen overflow-hidden">
       <WavyBackground>
-        <div className="px-4 md:px-8 py-4 md:py-8">
-          <h1 className="text-4xl font-bold mb-8 text-white">My Schedule</h1>
+        <div className="px-4 md:px-8 py-4 md:py-6">
+          <h1 className="text-3xl font-bold mb-4 text-white">My Schedule</h1>
 
-      {/* --- This is a temporary layout. We will build your glass calendar next --- */}
-      <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8">
-
-        {/* --- Today's Events Column --- */}
-        <div className="flex-1 bg-black/20 p-4 rounded-lg backdrop-blur-sm h-96 overflow-y-auto">
-          <h3 className="text-lg font-semibold text-white mb-2">Today</h3>
-          <ul className="text-white/80">
-            {todayEvents.length === 0 && (
-              <p className="text-sm text-white/50 text-center">No events for today.</p>
-            )}
-            {todayEvents.map((event) => (
-              <li key={event.id} className="border-b border-white/20 py-2">
-                <p className={`font-bold ${firedReminders.has(event.id) ? 'line-through text-white/50' : ''}`}>
-                  {event.title}
-                </p>
-                <p className={`text-sm text-white/70 ${firedReminders.has(event.id) ? 'line-through' : ''}`}>
-                  {new Date(event.date).toLocaleString('en-US', { timeStyle: 'short' })}
-                </p>
-                {event.preReminderText && (
-                  <p className="text-xs text-blue-300">
-                    Pre-Reminder: {event.preReminderText} ({event.category === 'ALARM' ? 'Alarm' : 'Voice'})
-                  </p>
+          {/* --- Main Layout: Events on Left, Calendar on Right --- */}
+          <div className="w-full flex flex-col lg:flex-row gap-4" style={{ height: 'calc(100vh - 160px)', maxHeight: 'calc(100vh - 160px)' }}>
+            
+            {/* --- Upcoming Events List (Left Side) --- */}
+            <div className="w-full lg:w-1/2 bg-black/20 p-4 rounded-xl backdrop-blur-md border border-white/10 shadow-xl flex flex-col overflow-hidden">
+              <h3 className="text-lg font-semibold text-white mb-3">Upcoming Events</h3>
+              <div className="overflow-y-auto flex-1 min-h-0">
+                {upcomingEvents.length === 0 && (
+                  <p className="text-sm text-white/50 text-center py-8">No upcoming events.</p>
                 )}
-              </li>
-            ))}
-          </ul>
-        </div>
+                <ul className="space-y-2">
+                  {upcomingEvents.map((event) => (
+                    <li 
+                      key={event.id} 
+                      className="bg-white/5 p-3 rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
+                    >
+                      <p className={`text-sm font-bold text-white mb-1 ${firedReminders.has(event.id) ? 'line-through text-white/50' : ''}`}>
+                        {event.title}
+                      </p>
+                      <p className={`text-xs text-white/70 mb-1 ${firedReminders.has(event.id) ? 'line-through' : ''}`}>
+                        {new Date(event.date).toLocaleString('en-US', { 
+                          dateStyle: 'medium', 
+                          timeStyle: 'short' 
+                        })}
+                      </p>
+                      {event.preReminderText && (
+                        <p className="text-xs text-blue-300">
+                          Pre-Reminder: {event.preReminderText} ({event.category === 'ALARM' ? 'Alarm' : 'Voice'})
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
-        {/* --- Upcoming Events Column --- */}
-        <div className="flex-1 bg-black/20 p-4 rounded-lg backdrop-blur-sm h-96 overflow-y-auto">
-          <h3 className="text-lg font-semibold text-white mb-2">Upcoming</h3>
-          <ul className="text-white/80">
-            {upcomingEvents.length === 0 && (
-              <p className="text-sm text-white/50 text-center">No upcoming events.</p>
-            )}
-            {upcomingEvents.map((event) => (
-              <li key={event.id} className="border-b border-white/20 py-2">
-                <p className={`font-bold ${firedReminders.has(event.id) ? 'line-through text-white/50' : ''}`}>
-                  {event.title}
-                </p>
-                <p className={`text-sm text-white/70 ${firedReminders.has(event.id) ? 'line-through' : ''}`}>
-                  {new Date(event.date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
-                </p>
-                {event.preReminderText && (
-                  <p className="text-xs text-blue-300">
-                    Pre-Reminder: {event.preReminderText} ({event.category === 'ALARM' ? 'Alarm' : 'Voice'})
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+            {/* --- Glass Calendar (Right Side) --- */}
+            <div className="w-full lg:w-1/2 bg-black/20 p-4 rounded-xl backdrop-blur-md border border-white/10 shadow-xl flex flex-col overflow-hidden">
+              <GlassCalendar events={scheduledEvents} className="w-full h-full flex flex-col min-h-0" />
+            </div>
 
-      </div>
+          </div>
         </div>
       </WavyBackground>
     </div>
